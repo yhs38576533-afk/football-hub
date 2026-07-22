@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>矩阵日 · 足球赛前数据台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0a140f; --bg-card:#0f2118; --bg-card-hi:#152a1e; --line:#1e3a29;
+    --chalk:#eeeae0; --chalk-dim:#a9b8ac; --muted:#6d8577;
+    --pitch:#1e4d33; --pitch-bright:#2f7a4d; --amber:#f4a731; --red:#e05a4e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg-deep); color:var(--chalk); font-family:'Inter',sans-serif; min-height:100%;}
+  body{
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(47,122,77,0.16), transparent 45%),
+      radial-gradient(circle at 90% 10%, rgba(244,167,49,0.08), transparent 40%);
+    padding-bottom:60px;
+  }
+  .header{ padding:34px 20px 22px; max-width:960px; margin:0 auto; border-bottom:1px solid var(--line); }
+  .eyebrow{ font-family:'Space Mono',monospace; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--amber); display:flex; align-items:center; gap:8px; }
+  .eyebrow::before{ content:""; width:7px; height:7px; background:var(--amber); border-radius:50%; display:inline-block; box-shadow:0 0 8px 2px rgba(244,167,49,.6); }
+  .eyebrow.offline::before{ background:var(--muted); box-shadow:none; }
+  h1{ font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(38px,7vw,64px); letter-spacing:.01em; line-height:1; margin-top:10px; text-transform:uppercase; }
+  h1 span{color:var(--pitch-bright);}
+  .subhead{ color:var(--chalk-dim); font-size:14px; margin-top:10px; max-width:580px; line-height:1.6; }
+
+  .setup{ max-width:960px; margin:22px auto 0; padding:0 20px; }
+  .setup-card{ background:var(--bg-card); border:1px solid var(--line); padding:18px 20px; display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+  .setup-card.connected{border-color:var(--pitch-bright);}
+  .setup-text{flex:1; min-width:220px;}
+  .setup-title{font-size:13px; font-weight:700; margin-bottom:4px;}
+  .setup-desc{font-size:12px; color:var(--muted); line-height:1.6;}
+  .setup-desc a{color:var(--amber);}
+  .key-input{
+    background:var(--bg-deep); border:1px solid var(--line); color:var(--chalk);
+    font-family:'Space Mono',monospace; font-size:12px; padding:9px 12px; min-width:220px; flex:1;
+  }
+  .key-input:focus{outline:none; border-color:var(--pitch-bright);}
+  .btn{
+    font-family:'Space Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+    padding:9px 16px; background:var(--pitch); border:1px solid var(--pitch-bright); color:var(--chalk);
+    cursor:pointer; white-space:nowrap; transition:background .15s ease;
+  }
+  .btn:hover{background:var(--pitch-bright);}
+  .btn.ghost{background:transparent; border-color:var(--line); color:var(--chalk-dim);}
+  .btn.ghost:hover{border-color:var(--pitch-bright); color:var(--chalk);}
+
+  .quota-note{
+    max-width:960px; margin:10px auto 0; padding:0 20px;
+    font-family:'Space Mono',monospace; font-size:10px; color:var(--muted);
+  }
+
+  .tabs{ max-width:960px; margin:20px auto 0; padding:0 20px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+  .tab-group{display:flex; gap:6px; flex-wrap:wrap;}
+  .tab{
+    font-family:'Space Mono',monospace; font-size:12px; letter-spacing:.05em; text-transform:uppercase;
+    padding:10px 16px; background:var(--bg-card); border:1px solid var(--line); color:var(--chalk-dim);
+    cursor:pointer; transition:all .15s ease; display:flex; align-items:center; gap:8px;
+  }
+  .tab .count{ background:var(--line); color:var(--chalk-dim); font-size:10px; padding:2px 6px; border-radius:20px; }
+  .tab:hover{border-color:var(--pitch-bright); color:var(--chalk);}
+  .tab.active{ background:var(--pitch); border-color:var(--pitch-bright); color:var(--chalk); }
+  .tab.active .count{background:rgba(0,0,0,.25); color:var(--chalk);}
+  .refresh-row{display:flex; align-items:center; gap:10px;}
+  .updated-at{font-family:'Space Mono',monospace; font-size:10px; color:var(--muted);}
+
+  main{ max-width:960px; margin:0 auto; padding:22px 20px 0; }
+  .section-label{
+    font-family:'Space Mono',monospace; font-size:11px; letter-spacing:.15em; text-transform:uppercase; color:var(--muted);
+    margin:0 0 12px; padding-bottom:8px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between;
+  }
+  .match-list{ display:flex; flex-direction:column; gap:1px; background:var(--line); }
+  .match{ background:var(--bg-card); padding:16px 18px; display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center; transition:background .15s ease; }
+  .match:hover{background:var(--bg-card-hi);}
+  .kick{ font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); width:88px; line-height:1.4; }
+  .teams{display:flex; flex-direction:column; gap:8px;}
+  .team-row{display:flex; align-items:center; gap:10px;}
+  .badge{
+    width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:'Anton',sans-serif; font-size:15px; font-weight:400; flex-shrink:0;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+  }
+  .team-name{font-size:14px; font-weight:500; color:var(--chalk);}
+  .favorite .team-name{color:var(--amber); font-weight:700;}
+
+  .prob-block{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; min-width:150px; }
+  .prob-bar{ width:150px; height:8px; border-radius:4px; overflow:hidden; display:flex; background:var(--line); }
+  .prob-seg{height:100%;}
+  .prob-seg.home{background:var(--pitch-bright);}
+  .prob-seg.draw{background:var(--muted);}
+  .prob-seg.away{background:var(--amber);}
+  .prob-labels{ display:flex; justify-content:space-between; width:150px; font-family:'Space Mono',monospace; font-size:9px; color:var(--muted); }
+  .prob-labels b{color:var(--chalk-dim); font-weight:700;}
+  .books-count{font-family:'Space Mono',monospace; font-size:9px; color:var(--muted);}
+  .no-odds{ font-family:'Space Mono',monospace; font-size:10px; color:var(--muted); }
+
+  .empty-state{ padding:40px 20px; text-align:center; color:var(--muted); font-size:13px; border:1px dashed var(--line); }
+  .loading{ padding:40px 20px; text-align:center; color:var(--chalk-dim); font-size:13px; font-family:'Space Mono',monospace; }
+
+  footer{ max-width:960px; margin:50px auto 0; padding:20px 20px 0; border-top:1px solid var(--line); font-size:12px; color:var(--muted); line-height:1.7; }
+  footer a{color:var(--amber);}
+
+  @media (max-width:560px){
+    .match{grid-template-columns:1fr; gap:10px;}
+    .kick{width:auto; display:flex; justify-content:space-between;}
+    .prob-block{align-items:flex-start; width:100%;}
+    .prob-bar,.prob-labels{width:100%;}
+    .setup-card{flex-direction:column; align-items:stretch;}
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="eyebrow offline" id="eyebrow">Matchday Terminal</div>
+    <h1>足球<span>赛前数据台</span></h1>
+    <p class="subhead">英超、西甲、欧冠 · 只看还没开打的比赛，胜率由多家博彩公司赔率实时折算得出。所有时间均为 <b style="color:var(--amber)">北京时间</b>。</p>
+  </div>
+
+  <div class="setup">
+    <div class="setup-card" id="setupCard">
+      <div class="setup-text">
+        <div class="setup-title" id="setupTitle">还未连接赛前赔率数据</div>
+        <div class="setup-desc" id="setupDesc">
+          去 <a href="https://the-odds-api.com/" target="_blank">the-odds-api.com</a> 免费注册（填邮箱即可，不用信用卡），拿到 API Key 粘贴到这里。之后每次打开页面都会自动拉取最新赛前胜率，不用再来问我。
+        </div>
+      </div>
+      <input class="key-input" id="keyInput" type="text" placeholder="粘贴你的 API Key">
+      <button class="btn" id="saveKeyBtn">保存并连接</button>
+      <button class="btn ghost" id="clearKeyBtn" style="display:none;">清除</button>
+    </div>
+  </div>
+  <div class="quota-note" id="quotaNote"></div>
+
+  <div class="tabs">
+    <div class="tab-group" id="tabs"></div>
+    <div class="refresh-row">
+      <span class="updated-at" id="updatedAt"></span>
+      <button class="btn ghost" id="refreshBtn">刷新</button>
+    </div>
+  </div>
+
+  <main id="main"><div class="loading">等待连接数据源…</div></main>
+
+  <footer>
+    数据来源：<a href="https://the-odds-api.com" target="_blank">the-odds-api.com</a>，聚合多家博彩公司的赛前赔率，胜率＝赔率折算隐含概率后去除庄家抽水、多家取平均。免费额度每月 500 次调用，本页每次刷新消耗 3 次（三个联赛各一次）。<br>
+    只展示尚未开赛的比赛；一旦开赛或结束就会从列表中自动消失（数据源本身如此设计）。<br>
+    你的 API Key 只保存在你自己的浏览器本地，不会发给我；若把页面公开发布，Key 会出现在源码里，注意别用在公共仓库里暴露正式账号的 Key。
+  </footer>
+
+<script>
+// ============ 球队中文名对照表（未收录显示英文原名） ============
+const ZH_NAMES = {
+  "Arsenal":"阿森纳","Coventry City":"考文垂城","Manchester United":"曼联","Hull City":"赫尔城",
+  "Everton":"埃弗顿","Crystal Palace":"水晶宫","Ipswich Town":"伊普斯维奇","Sunderland":"桑德兰",
+  "Nottingham Forest":"诺丁汉森林","Leeds United":"利兹联","Brentford":"布伦特福德","Tottenham Hotspur":"托特纳姆热刺",
+  "Brighton and Hove Albion":"布莱顿","Brighton & Hove Albion":"布莱顿","Aston Villa":"阿斯顿维拉","Manchester City":"曼城","Bournemouth":"伯恩茅斯","AFC Bournemouth":"伯恩茅斯",
+  "Newcastle United":"纽卡斯尔联","Liverpool":"利物浦","Fulham":"富勒姆","Chelsea":"切尔西","Burnley":"伯恩利",
+  "West Ham United":"西汉姆联","Wolverhampton Wanderers":"狼队",
+  "Deportivo Alaves":"阿拉维斯","Alaves":"阿拉维斯","Getafe":"赫塔费","Sevilla":"塞维利亚","Rayo Vallecano":"巴列卡诺",
+  "Racing Santander":"桑坦德竞技","Villarreal":"比利亚雷亚尔","Espanyol":"西班牙人","Levante":"莱万特",
+  "Celta Vigo":"塞尔塔","Osasuna":"奥萨苏纳","Deportivo La Coruna":"拉科鲁尼亚","Elche":"埃尔切",
+  "Atletico Madrid":"马德里竞技","Malaga":"马拉加","Real Betis":"皇家贝蒂斯","Real Sociedad":"皇家社会",
+  "Athletic Bilbao":"毕尔巴鄂竞技","Real Madrid":"皇家马德里","Barcelona":"巴塞罗那","Valencia":"瓦伦西亚",
+  "Girona":"赫罗纳","Mallorca":"马略卡",
+  "Bayern Munich":"拜仁慕尼黑","Borussia Dortmund":"多特蒙德","Paris Saint Germain":"巴黎圣日耳曼","Paris Saint-Germain":"巴黎圣日耳曼",
+  "Juventus":"尤文图斯","Inter Milan":"国际米兰","AC Milan":"AC米兰","Napoli":"那不勒斯",
+  "Bayer Leverkusen":"勒沃库森","Atalanta":"亚特兰大","Benfica":"本菲卡","Porto":"波尔图",
+  "Ajax":"阿贾克斯","PSV Eindhoven":"埃因霍温","Sporting CP":"葡萄牙体育","Monaco":"摩纳哥",
+};
+function zh(name){ return ZH_NAMES[name] || name; }
+
+// ============ 队徽配色（非官方，按队名哈希分配） ============
+const CREST_COLORS = [
+  {bg:"#7a1f2b", fg:"#f1c5b0"}, {bg:"#1c3f66", fg:"#bcd4ef"}, {bg:"#2f5f3e", fg:"#c9e6c9"},
+  {bg:"#7a4a12", fg:"#f2d1a0"}, {bg:"#4a2d6b", fg:"#d9c6f0"}, {bg:"#0f6e6e", fg:"#bdeaea"},
+  {bg:"#8a2f5c", fg:"#f2c2dc"}, {bg:"#3d3d3d", fg:"#e4e4e4"},
+];
+function crestColor(name){
+  let h = 0;
+  for(let i=0;i<name.length;i++){ h = (h*31 + name.charCodeAt(i)) >>> 0; }
+  return CREST_COLORS[h % CREST_COLORS.length];
+}
+function crestChar(name){ return name.slice(0,1); }
+
+// ============ 联赛配置：key 会在首次连接时通过 /sports 接口自动解析 ============
+const COMPETITIONS = {
+  epl:    { label:"英超",  match:t => /premier league/i.test(t) && /england|epl/i.test(t+''), key:null },
+  laliga: { label:"西甲",  match:t => /la liga|spain/i.test(t), key:null },
+  ucl:    { label:"欧冠",  match:t => /champions league/i.test(t), key:null },
+};
+
+let active = 'epl';
+let CACHE = {};
+let apiKey = null;
+
+const tabsEl = document.getElementById('tabs');
+const mainEl = document.getElementById('main');
+const eyebrowEl = document.getElementById('eyebrow');
+const setupCard = document.getElementById('setupCard');
+const setupTitle = document.getElementById('setupTitle');
+const setupDesc = document.getElementById('setupDesc');
+const keyInput = document.getElementById('keyInput');
+const saveKeyBtn = document.getElementById('saveKeyBtn');
+const clearKeyBtn = document.getElementById('clearKeyBtn');
+const refreshBtn = document.getElementById('refreshBtn');
+const updatedAtEl = document.getElementById('updatedAt');
+const quotaNote = document.getElementById('quotaNote');
+
+function renderTabs(){
+  tabsEl.innerHTML = Object.keys(COMPETITIONS).map(key => `
+    <div class="tab ${key===active?'active':''}" data-key="${key}">
+      ${COMPETITIONS[key].label}
+      <span class="count">${(CACHE[key]||[]).length}</span>
+    </div>
+  `).join('');
+  tabsEl.querySelectorAll('.tab').forEach(el=>{
+    el.addEventListener('click', ()=>{ active = el.dataset.key; renderTabs(); renderMain(); });
+  });
+}
+
+// 从 h2h 赔率折算隐含概率（去除庄家抽水），多本平均
+function computeProb(event){
+  const home = event.home_team, away = event.away_team;
+  let sums = {home:0, draw:0, away:0}, n = 0;
+  (event.bookmakers||[]).forEach(bk=>{
+    const market = (bk.markets||[]).find(m=>m.key==='h2h');
+    if(!market) return;
+    let raw = {home:null, draw:null, away:null};
+    market.outcomes.forEach(o=>{
+      if(o.name === home) raw.home = 1/o.price;
+      else if(o.name === away) raw.away = 1/o.price;
+      else raw.draw = 1/o.price;
+    });
+    if(raw.home==null || raw.away==null || raw.draw==null) return;
+    const total = raw.home + raw.draw + raw.away;
+    sums.home += raw.home/total; sums.draw += raw.draw/total; sums.away += raw.away/total;
+    n++;
+  });
+  if(n===0) return null;
+  return { home: (sums.home/n*100), draw: (sums.draw/n*100), away: (sums.away/n*100), books: n };
+}
+
+function matchRow(event){
+  const homeZh = zh(event.home_team);
+  const awayZh = zh(event.away_team);
+  const d = new Date(event.commence_time);
+  const timeStr = d.toLocaleString('zh-CN', { timeZone:'Asia/Shanghai', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false }) + ' 京';
+  const prob = computeProb(event);
+
+  let rightBlock;
+  if(prob){
+    const homeFav = prob.home > prob.away && prob.home > prob.draw;
+    const awayFav = prob.away > prob.home && prob.away > prob.draw;
+    rightBlock = `
+      <div class="prob-block">
+        <div class="prob-bar">
+          <div class="prob-seg home" style="width:${prob.home}%"></div>
+          <div class="prob-seg draw" style="width:${prob.draw}%"></div>
+          <div class="prob-seg away" style="width:${prob.away}%"></div>
+        </div>
+        <div class="prob-labels">
+          <span><b>${prob.home.toFixed(0)}%</b></span>
+          <span>平${prob.draw.toFixed(0)}%</span>
+          <span><b>${prob.away.toFixed(0)}%</b></span>
+        </div>
+        <div class="books-count">${prob.books} 家博彩公司平均</div>
+      </div>`;
+    var homeWin = homeFav, awayWin = awayFav;
+  } else {
+    rightBlock = `<div class="prob-block"><div class="no-odds">暂无赔率数据</div></div>`;
+  }
+
+  return `
+    <div class="match">
+      <div class="kick">${timeStr}</div>
+      <div class="teams">
+        <div class="team-row ${homeWin?'favorite':''}">
+          <div class="badge" style="background:${crestColor(homeZh).bg}; color:${crestColor(homeZh).fg}">${crestChar(homeZh)}</div>
+          <div class="team-name">${homeZh}</div>
+        </div>
+        <div class="team-row ${awayWin?'favorite':''}">
+          <div class="badge" style="background:${crestColor(awayZh).bg}; color:${crestColor(awayZh).fg}">${crestChar(awayZh)}</div>
+          <div class="team-name">${awayZh}</div>
+        </div>
+      </div>
+      ${rightBlock}
+    </div>
+  `;
+}
+
+function renderMain(){
+  const list = CACHE[active];
+  if(!apiKey){
+    mainEl.innerHTML = `<div class="empty-state">还没连接数据源。填好上方的 API Key 并点击"保存并连接"，赛前赔率就会自动加载。</div>`;
+    return;
+  }
+  if(!list){
+    mainEl.innerHTML = `<div class="loading">正在拉取 ${COMPETITIONS[active].label} 数据…</div>`;
+    return;
+  }
+  if(list.length === 0){
+    mainEl.innerHTML = `<div class="empty-state">这个赛事近期没有还未开赛的比赛（可能刚好处于间歇期），换个标签看看，或稍后再来。</div>`;
+    return;
+  }
+  let html = `<div class="section-label"><span>即将开赛 · 北京时间</span><span>${list.length} 场</span></div>`;
+  html += `<div class="match-list">${list.map(matchRow).join('')}</div>`;
+  mainEl.innerHTML = html;
+}
+
+// 解析各联赛在 the-odds-api 里的真实 sport_key（该接口本身不消耗额度）
+async function resolveKeys(){
+  const res = await fetch(`https://api.the-odds-api.com/v4/sports/?apiKey=${apiKey}`);
+  if(!res.ok) throw new Error('无法获取赛事列表，检查 API Key 是否正确');
+  const list = await res.json();
+  Object.keys(COMPETITIONS).forEach(ck=>{
+    const found = list.find(s => s.group === 'Soccer' && COMPETITIONS[ck].match(s.title + ' ' + (s.description||'')));
+    if(found) COMPETITIONS[ck].key = found.key;
+  });
+}
+
+async function fetchCompetition(key){
+  const conf = COMPETITIONS[key];
+  if(!conf.key) return [];
+  const url = `https://api.the-odds-api.com/v4/sports/${conf.key}/odds/?apiKey=${apiKey}&regions=eu,uk&markets=h2h&oddsFormat=decimal`;
+  const res = await fetch(url);
+  if(!res.ok){
+    if(res.status === 401) throw new Error('API Key 无效');
+    if(res.status === 429 || res.status === 402) throw new Error('本月免费额度用完了，下个月自动重置');
+    throw new Error('请求失败（' + res.status + '）');
+  }
+  const data = await res.json();
+  data.sort((a,b)=> new Date(a.commence_time) - new Date(b.commence_time));
+  return data;
+}
+
+async function loadAll(){
+  if(!apiKey) return;
+  setEyebrow('loading');
+  try{
+    if(Object.values(COMPETITIONS).some(c=>!c.key)) await resolveKeys();
+  }catch(e){
+    setEyebrow('error', e.message);
+    return;
+  }
+  let anyError = null;
+  for(const key of Object.keys(COMPETITIONS)){
+    try{
+      CACHE[key] = await fetchCompetition(key);
+    }catch(e){
+      anyError = e;
+      CACHE[key] = CACHE[key] || [];
+    }
+    renderTabs();
+    if(key === active) renderMain();
+  }
+  updatedAtEl.textContent = '上次更新 ' + new Date().toLocaleTimeString('zh-CN', {timeZone:'Asia/Shanghai', hour12:false});
+  setEyebrow(anyError ? 'error' : 'ok', anyError && anyError.message);
+}
+
+function setEyebrow(state, msg){
+  if(state === 'ok'){
+    eyebrowEl.classList.remove('offline');
+    eyebrowEl.textContent = 'Live · 已连接赛前赔率数据';
+  } else if(state === 'loading'){
+    eyebrowEl.classList.add('offline');
+    eyebrowEl.textContent = '正在同步…';
+  } else if(state === 'error'){
+    eyebrowEl.classList.remove('offline');
+    eyebrowEl.textContent = '出错了：' + msg;
+  } else {
+    eyebrowEl.classList.add('offline');
+    eyebrowEl.textContent = 'Matchday Terminal';
+  }
+}
+
+function setConnectedUI(connected){
+  if(connected){
+    setupCard.classList.add('connected');
+    setupTitle.textContent = '已连接 the-odds-api.com';
+    setupDesc.innerHTML = 'Key 已保存在本地浏览器中，之后每次打开页面都会自动刷新赛前胜率。';
+    keyInput.style.display = 'none'; saveKeyBtn.style.display = 'none'; clearKeyBtn.style.display = 'inline-block';
+    quotaNote.textContent = '免费额度每月 500 次调用，别频繁狂点刷新。';
+  } else {
+    setupCard.classList.remove('connected');
+    setupTitle.textContent = '还未连接赛前赔率数据';
+    setupDesc.innerHTML = '去 <a href="https://the-odds-api.com/" target="_blank">the-odds-api.com</a> 免费注册（填邮箱即可，不用信用卡），拿到 API Key 粘贴到这里。之后每次打开页面都会自动拉取最新赛前胜率，不用再来问我。';
+    keyInput.style.display = ''; saveKeyBtn.style.display = ''; clearKeyBtn.style.display = 'none';
+    quotaNote.textContent = '';
+  }
+}
+
+saveKeyBtn.addEventListener('click', async ()=>{
+  const val = keyInput.value.trim();
+  if(!val) return;
+  apiKey = val;
+  try{ await window.storage.set('odds_api_key', val, false); }catch(e){ console.error('存储失败', e); }
+  setConnectedUI(true);
+  loadAll();
+});
+
+clearKeyBtn.addEventListener('click', async ()=>{
+  apiKey = null; CACHE = {};
+  Object.keys(COMPETITIONS).forEach(k=>COMPETITIONS[k].key=null);
+  try{ await window.storage.delete('odds_api_key', false); }catch(e){}
+  setConnectedUI(false); setEyebrow('idle');
+  renderTabs(); renderMain();
+});
+
+refreshBtn.addEventListener('click', ()=>{ if(apiKey) loadAll(); });
+
+async function init(){
+  renderTabs();
+  renderMain();
+  try{
+    const stored = await window.storage.get('odds_api_key', false);
+    if(stored && stored.value){
+      apiKey = stored.value;
+      setConnectedUI(true);
+      loadAll();
+    }
+  }catch(e){ /* 没存过 key，正常情况 */ }
+}
+init();
+</script>
+
+</body>
+</html>
